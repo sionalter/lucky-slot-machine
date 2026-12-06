@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>幸运老虎机 · Lucky 7 Slots</title>
+<style>
+  :root {
+    --cell: clamp(72px, 19vh, 112px);
+    --gold: #f6c453;
+    --gold-2: #ffd97a;
+    --text: #e9eef9;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 600px at 50% -5%, #2b3a5e 0%, #182134 40%, #0a0e17 75%, #05070c 100%);
+    overflow-x: hidden;
+    user-select: none;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px);
+    background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(700px 500px at 50% 35%, #000 0%, transparent 80%);
+    mask-image: radial-gradient(700px 500px at 50% 35%, #000 0%, transparent 80%);
+  }
+
+  .machine {
+    position: relative;
+    width: min(94vw, 600px);
+    padding: 18px 18px 20px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, #28324b 0%, #151c2d 45%, #0b101b 100%);
+    border: 2px solid #c99f3f;
+    box-shadow:
+      0 0 0 6px rgba(201, 159, 63, .10),
+      0 0 0 8px rgba(201, 159, 63, .05),
+      0 30px 70px rgba(0, 0, 0, .65),
+      inset 0 1px 0 rgba(255, 255, 255, .10),
+      inset 0 -40px 80px rgba(0, 0, 0, .35);
+  }
+
+  .bulbs {
+    height: 8px;
+    margin: 0 6px 12px;
+    background-image: radial-gradient(circle at 4px 4px, #ffe6a3 0 2.2px, rgba(255, 196, 83, .25) 3.2px, transparent 4px);
+    background-size: 18px 8px;
+    background-repeat: repeat-x;
+    filter: drop-shadow(0 0 5px rgba(255, 198, 90, .55));
+    animation: bulb 2.2s ease-in-out infinite;
+  }
+  @keyframes bulb {
+    0%, 100% { opacity: .45; }
+    50% { opacity: 1; }
+  }
+
+  .masthead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 4px 14px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: clamp(20px, 4.2vw, 28px);
+    letter-spacing: .06em;
+    font-weight: 800;
+    background: linear-gradient(180deg, #fff4cf, #f6c453 45%, #c78f24);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 8px rgba(246, 196, 83, .25));
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 10px;
+    letter-spacing: .35em;
+    color: #8d98ae;
+    text-transform: uppercase;
+  }
+  .mute {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    color: var(--text);
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background .2s, transform .15s;
+  }
+  .mute:hover { background: rgba(255, 255, 255, .12); }
+  .mute:active { transform: scale(.94); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0d1220, #070a12);
+    border: 1px solid rgba(255, 255, 255, .07);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+  }
+  .stat span {
+    font-size: 10px;
+    letter-spacing: .18em;
+    color: #7f8ba1;
+  }
+  .stat strong {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: clamp(16px, 3.4vw, 20px);
+    color: var(--gold-2);
+    text-shadow: 0 0 12px rgba(255, 205, 100, .35);
+    font-weight: 700;
+  }
+
+  .reels {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 18px;
+    background: radial-gradient(120% 140% at 50% 0%, #101728 0%, #05070d 70%);
+    border: 1px solid rgba(246, 196, 83, .22);
+    box-shadow: inset 0 0 40px rgba(0, 0, 0, .85), 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  .reel {
+    position: relative;
+    flex: 1;
+    height: calc(var(--cell) * 3);
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0b1018, #161e30 50%, #0b1018);
+    box-shadow:
+      inset 0 8px 18px rgba(0, 0, 0, .75),
+      inset 0 -8px 18px rgba(0, 0, 0, .75),
+      inset 0 0 0 1px rgba(255, 255, 255, .05);
+  }
+  .reel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 16%, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, .55));
+  }
+  .strip {
+    display: flex;
+    flex-direction: column;
+    will-change: transform;
+    transform: translateY(0);
+  }
+  .cell {
+    height: var(--cell);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell) * .56);
+    line-height: 1;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .55));
+  }
+  .cell + .cell { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045); }
+  .cell.hit {
+    animation: hit .6s ease;
+    filter: drop-shadow(0 0 16px rgba(255, 210, 110, .95));
+  }
+  @keyframes hit {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  .payline {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 50%;
+    height: 2px;
+    transform: translateY(-1px);
+    pointer-events: none;
+    z-index: 3;
+    background: linear-gradient(90deg, transparent, rgba(246, 196, 83, .20) 8%, rgba(246, 196, 83, .55) 50%, rgba(246, 196, 83, .20) 92%, transparent);
+    transition: box-shadow .25s, background .25s, height .25s, opacity .25s;
+  }
+  .reels.spinning .payline { opacity: .25; }
+  .reels.win .payline {
+    height: 3px;
+    transform: translateY(-1.5px);
+    background: linear-gradient(90deg, transparent, rgba(255, 220, 120, .9) 20%, #ffe9a8 50%, rgba(255, 220, 120, .9) 80%, transparent);
+    box-shadow: 0 0 18px rgba(255, 205, 100, .9), 0 0 40px rgba(255, 180, 60, .5);
+  }
+
+  .message {
+    min-height: 30px;
+    margin: 14px 0 4px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: .02em;
+    color: #aab6ca;
+    transition: color .2s;
+  }
+  .message.win {
+    color: var(--gold-2);
+    text-shadow: 0 0 16px rgba(255, 205, 100, .5);
+    animation: msgPop .4s ease;
+  }
+  .message.lose { color: #8e9ab0; }
+  @keyframes msgPop {
+    0% { transform: scale(.92); }
+    60% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  .bets {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 14px;
+  }
+  .bets .label {
+    margin-right: 2px;
+    font-size: 11px;
+    letter-spacing: .12em;
+    color: #7f8ba1;
+  }
+  .chip {
+    min-width: 52px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    color: #cfd8e8;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .12);
+    cursor: pointer;
+    transition: background .18s, transform .15s, color .18s, border-color .18s;
+  }
+  .chip:hover:not(:disabled) { background: rgba(255, 255, 255, .11); transform: translateY(-1px); }
+  .chip.active {
+    color: #2a1d02;
+    background: linear-gradient(180deg, #ffdf94, #e6b13f);
+    border-color: #ffe6a6;
+    box-shadow: 0 4px 14px rgba(246, 196, 83, .35);
+  }
+  .chip:disabled { opacity: .45; cursor: default; }
+
+  .spin {
+    width: 100%;
+    height: 58px;
+    border: 0;
+    border-radius: 16px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    color: #2a1d02;
+    background: linear-gradient(180deg, #ffe9a8 0%, #f6c453 40%, #d99b25 100%);
+    box-shadow:
+      0 10px 24px rgba(217, 155, 37, .30),
+      inset 0 1px 0 rgba(255, 255, 255, .75),
+      inset 0 -4px 0 rgba(150, 98, 10, .35);
+    transition: transform .12s, filter .2s, box-shadow .2s;
+  }
+  .spin:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow:
+      0 12px 30px rgba(246, 196, 83, .4),
+      inset 0 1px 0 rgba(255, 255, 255, .75),
+      inset 0 -4px 0 rgba(150, 98, 10, .35);
+  }
+  .spin:active:not(:disabled) {
+    transform: translateY(2px) scale(.995);
+    box-shadow:
+      0 5px 14px rgba(217, 155, 37, .3),
+      inset 0 1px 0 rgba(255, 255, 255, .7),
+      inset 0 -2px 0 rgba(150, 98, 10, .35);
+  }
+  .spin:disabled { cursor: default; filter: saturate(.6) brightness(.8); }
+
+  .paytable {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+  }
+  .paytable h2 {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .2em;
+    color: #78849a;
+    text-align: center;
+  }
+  .pays {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .pay {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #b9c4d6;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(255, 255, 255, .06);
+  }
+  .pay b { color: var(--gold-2); font-weight: 700; }
+  .pay .e { font-size: 14px; }
+  .note {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 11px;
+    color: #6f7b91;
+    letter-spacing: .03em;
+    line-height: 1.8;
+  }
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .06);
+    font-size: 10px;
+    color: #aab6ca;
+    font-family: inherit;
+    margin: 0 1px;
+  }
+
+  #confetti {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 99;
+  }
+  #confetti i {
+    position: absolute;
+    top: -24px;
+    border-radius: 2px;
+    animation-name: confettiFall;
+    animation-timing-function: cubic-bezier(.22, .61, .36, 1);
+    animation-fill-mode: forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translate3d(0, -10px, 0) rotate(0); opacity: 1; }
+    100% { transform: translate3d(var(--x), 108vh, 0) rotate(var(--r)); opacity: .15; }
+  }
+
+  @media (max-width: 420px) {
+    body { padding: 10px; }
+    .machine { padding: 14px 12px 16px; border-radius: 22px; }
+    .reels { gap: 7px; padding: 9px; }
+    .bets { gap: 6px; }
+    .chip { min-width: 46px; padding: 6px 10px; font-size: 12px; }
+    .spin { height: 52px; font-size: 18px; }
+    .message { font-size: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bulbs { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="machine">
+    <div class="bulbs" aria-hidden="true"></div>
+
+    <div class="masthead">
+      <div class="brand">
+        <h1>幸运老虎机</h1>
+        <p>Lucky 7 Slots</p>
+      </div>
+      <button class="mute" id="muteBtn" type="button" title="声音开关" aria-label="声音开关">🔊</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>余额</span><strong id="credits">200</strong></div>
+      <div class="stat"><span>下注</span><strong id="betView">5</strong></div>
+      <div class="stat"><span>最高单局赢取</span><strong id="bestView">0</strong></div>
+    </div>
+
+    <div class="reels" id="reels">
+      <div class="reel"><div class="strip"></div></div>
+      <div class="reel"><div class="strip"></div></div>
+      <div class="reel"><div class="strip"></div></div>
+      <div class="payline" aria-hidden="true"></div>
+    </div>
+
+    <div class="message" id="message" aria-live="polite">按 空格 或点击下方按钮开始</div>
+
+    <div class="bets">
+      <span class="label">下注</span>
+      <button class="chip" type="button" data-bet="1">1</button>
+      <button class="chip" type="button" data-bet="5">5</button>
+      <button class="chip" type="button" data-bet="10">10</button>
+      <button class="chip" type="button" data-bet="25">25</button>
+    </div>
+
+    <button class="spin" id="spinBtn" type="button">旋 转</button>
+
+    <div class="paytable">
+      <h2>三条相同 · 倍率</h2>
+      <div class="pays" id="pays"></div>
+      <p class="note">
+        任意对子返还 1× 下注 · <span class="kbd">空格</span> 旋转 · <span class="kbd">1–4</span> 切换下注 · 记录保存在本机
+      </p>
+    </div>
+  </main>
+
+  <div id="confetti" aria-hidden="true"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SYMBOLS = [
+    { id: 'cherry',  emoji: '🍒', weight: 6, payout: 8 },
+    { id: 'lemon',   emoji: '🍋', weight: 6, payout: 8 },
+    { id: 'clover',  emoji: '🍀', weight: 5, payout: 12 },
+    { id: 'bell',    emoji: '🔔', weight: 4, payout: 18 },
+    { id: 'star',    emoji: '⭐', weight: 3, payout: 30 },
+    { id: 'diamond', emoji: '💎', weight: 2, payout: 60 },
+    { id: 'seven',   emoji: '7️⃣', weight: 1, payout: 200 }
+  ];
+  const SYM = Object.fromEntries(SYMBOLS.map(s => [s.id, s]));
+  const WEIGHT_TOTAL = SYMBOLS.reduce((n, s) => n + s.weight, 0);
+  const BETS = [1, 5, 10, 25];
+
+  const $ = id => document.getElementById(id);
+  const creditsEl = $('credits');
+  const betEl = $('betView');
+  const bestEl = $('bestView');
+  const messageEl = $('message');
+  const reelsBox = $('reels');
+  const spinBtn = $('spinBtn');
+  const muteBtn = $('muteBtn');
+  const chipEls = Array.from(document.querySelectorAll('.chip'));
+  const reelEls = Array.from(reelsBox.querySelectorAll('.reel'));
+
+  const load = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null || raw === '') return fallback;
+      const v = Number(raw);
+      return Number.isFinite(v) && v >= 0 ? v : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const store = (key, value) => {
+    try { localStorage.setItem(key, String(value)); } catch {}
+  };
+
+  let credits = Math.floor(load('lucky7.credits', 200));
+  let bet = Math.floor(load('lucky7.bet', 5));
+  if (!BETS.includes(bet)) bet = 5;
+  let best = Math.floor(load('lucky7.best', 0));
+  let spinning = false;
+
+  function save() {
+    store('lucky7.credits', credits);
+    store('lucky7.bet', bet);
+    store('lucky7.best', best);
+  }
+
+  function pick() {
+    let r = Math.random() * WEIGHT_TOTAL;
+    for (const s of SYMBOLS) {
+      r -= s.weight;
+      if (r < 0) return s.id;
+    }
+    return SYMBOLS[0].id;
+  }
+
+  function cellFor(id) {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.textContent = SYM[id].emoji;
+    return el;
+  }
+
+  function fillStrip(strip, rows) {
+    strip.replaceChildren(...rows.map(cellFor));
+  }
+
+  const reelState = reelEls.map(reel => {
+    const strip = reel.querySelector('.strip');
+    const rows = [pick(), pick(), pick()];
+    fillStrip(strip, rows);
+    return { strip, rows, landing: rows.slice() };
+  });
+
+  function format(n) {
+    return n.toLocaleString('zh-CN');
+  }
+
+  function updateStats() {
+    creditsEl.textContent = format(credits);
+    betEl.textContent = format(bet);
+    bestEl.textContent = format(best);
+  }
+
+  function updateControls() {
+    spinBtn.disabled = spinning;
+    spinBtn.textContent = spinning ? '旋转中…' : '旋 转';
+    chipEls.forEach(chip => {
+      chip.classList.toggle('active', Number(chip.dataset.bet) === bet);
+    });
+  }
+
+  function message(text, tone = '') {
+    messageEl.textContent = text;
+    messageEl.className = 'message' + (tone ? ' ' + tone : '');
+  }
+
+  function cellSize(strip) {
+    const kids = strip.children;
+    if (kids.length >= 2) {
+      return kids[1].getBoundingClientRect().top - kids[0].getBoundingClientRect().top;
+    }
+    return kids.length ? kids[0].getBoundingClientRect().height : 100;
+  }
+
+  function waitFor(el, maxMs) {
+    return new Promise(resolve => {
+      let settled = false;
+      let timer = 0;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        el.removeEventListener('transitionend', onEnd);
+        clearTimeout(timer);
+        resolve();
+      };
+      const onEnd = event => {
+        if (event.propertyName === 'transform') done();
+      };
+      el.addEventListener('transitionend', onEnd);
+      timer = setTimeout(done, maxMs);
+    });
+  }
+
+  function evaluate(ids) {
+    const counts = new Map();
+    for (const id of ids) counts.set(id, (counts.get(id) || 0) + 1);
+    let topId = ids[0];
+    let topCount = 0;
+    for (const [id, count] of counts) {
+      if (count > topCount) {
+        topId = id;
+        topCount = count;
+      }
+    }
+    if (topCount === 3) return { type: 'triple', mult: SYM[topId].payout, symbol: SYM[topId] };
+    if (topCount === 2) return { type: 'pair', mult: 1 };
+    return { type: 'none', mult: 0 };
+  }
+
+  const audio = (() => {
+    let ctx = null;
+    let muted = false;
+    try { muted = localStorage.getItem('lucky7.muted') === '1'; } catch {}
+
+    const ac = () => {
+      if (muted) return null;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!ctx) ctx = new Ctx();
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      } catch {
+        return null;
+      }
+    };
+
+    function tone(freq, dur, type, vol, at = 0, slideTo = null) {
+      const c = ac();
+      if (!c) return;
+      const t0 = c.currentTime + at;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    }
+
+    return {
+      whoosh() { tone(150, 0.4, 'sawtooth', 0.025, 0, 55); },
+      stop(i) {
+        tone([300, 360, 430][i] || 400, 0.07, 'square', 0.035);
+        tone(110, 0.12, 'sine', 0.05, 0.01, 70);
+      },
+      win(mult) {
+        const notes = mult >= 60
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+          : [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => tone(f, 0.2, 'triangle', 0.05, i * 0.085));
+        if (mult >= 30) {
+          [1567.98, 2093, 2637].forEach((f, i) => tone(f, 0.35, 'triangle', 0.045, 0.5 + i * 0.11));
+        }
+      },
+      pair() {
+        tone(660, 0.1, 'triangle', 0.045);
+        tone(880, 0.16, 'triangle', 0.045, 0.1);
+      },
+      lose() { tone(240, 0.22, 'sine', 0.035, 0, 150); },
+      gift() {
+        [440, 554.37, 659.25].forEach((f, i) => tone(f, 0.15, 'triangle', 0.05, i * 0.08));
+      },
+      toggle() {
+        muted = !muted;
+        try { localStorage.setItem('lucky7.muted', muted ? '1' : '0'); } catch {}
+        return muted;
+      },
+      get muted() { return muted; }
+    };
+  })();
+
+  function confetti(count) {
+    const box = $('confetti');
+    if (!box) return;
+    const colors = ['#f6c453', '#ff7b7b', '#5ee0d0', '#a78bfa', '#ffe98a', '#ff9f43', '#7dd3fc'];
+    for (let i = 0; i < count; i++) {
+      const piece = document.createElement('i');
+      piece.style.left = `${Math.random() * 100}vw`;
+      piece.style.background = colors[(Math.random() * colors.length) | 0];
+      piece.style.width = `${5 + Math.random() * 7}px`;
+      piece.style.height = `${9 + Math.random() * 11}px`;
+      piece.style.setProperty('--x', `${Math.random() * 240 - 120}px`);
+      piece.style.setProperty('--r', `${Math.random() * 900 - 450}deg`);
+      piece.style.animationDuration = `${1.7 + Math.random() * 1.5}s`;
+      piece.style.animationDelay = `${Math.random() * 0.3}s`;
+      box.appendChild(piece);
+      setTimeout(() => piece.remove(), 3800);
+    }
+  }
+
+  async function spin() {
+    if (spinning) return;
+
+    if (credits < 1) {
+      credits = 100;
+      save();
+      updateStats();
+      message('空手而归！赠送 100 金币，继续加油 🎁', 'win');
+      audio.gift();
+      return;
+    }
+
+    if (credits < bet) {
+      bet = BETS.filter(b => b <= credits).pop() || 1;
+      save();
+      updateStats();
+      updateControls();
+    }
+
+    spinning = true;
+    credits -= bet;
+    save();
+    updateStats();
+    updateControls();
+    reelsBox.classList.add('spinning');
+    message('旋转中…');
+    audio.whoosh();
+
+    const results = [pick(), pick(), pick()];
+    const waits = [];
+
+    reelState.forEach((state, index) => {
+      const targetIndex = 20 + index * 3 + Math.floor(Math.random() * 8);
+      const stripRows = state.rows.slice(0, 3);
+      while (stripRows.length < targetIndex) stripRows.push(pick());
+      stripRows[targetIndex] = results[index];
+      stripRows.push(pick(), pick());
+
+      state.strip.style.transition = 'none';
+      state.strip.style.transform = 'translateY(0px)';
+      fillStrip(state.strip, stripRows);
+      state.landing = stripRows.slice(targetIndex - 1, targetIndex + 2);
+
+      void state.strip.offsetWidth;
+
+      const distance = (targetIndex - 1) * cellSize(state.strip);
+      const duration = 1650 + index * 420 + Math.round(Math.random() * 160);
+
+      state.strip.style.transition = `transform ${duration}ms cubic-bezier(.16,.72,.24,1)`;
+      void state.strip.offsetWidth;
+      state.strip.style.transform = `translateY(${-distance}px)`;
+
+      setTimeout(() => audio.stop(index), Math.max(0, duration - 60));
+      waits.push(waitFor(state.strip, duration + 220));
+    });
+
+    await Promise.all(waits);
+
+    reelState.forEach(state => {
+      state.rows = state.landing.slice();
+      state.strip.style.transition = 'none';
+      state.strip.style.transform = 'translateY(0px)';
+      void state.strip.offsetWidth;
+      fillStrip(state.strip, state.rows);
+    });
+
+    reelsBox.classList.remove('spinning');
+
+    const outcome = evaluate(results);
+    const win = bet * outcome.mult;
+
+    if (win > 0) {
+      credits += win;
+      if (win > best) best = win;
+    }
+
+    if (credits > 0 && bet > credits) {
+      bet = BETS.filter(b => b <= credits).pop() || 1;
+    }
+
+    updateStats();
+
+    if (outcome.type === 'triple') {
+      const symbol = outcome.symbol;
+      message(`三个 ${symbol.emoji}！赢得 ${format(win)} 金币`, 'win');
+      reelsBox.classList.add('win');
+      setTimeout(() => reelsBox.classList.remove('win'), 1000);
+      reelState.forEach(state => {
+        const mid = state.strip.children[1];
+        if (!mid) return;
+        mid.classList.add('hit');
+        setTimeout(() => mid.classList.remove('hit'), 900);
+      });
+      const jackpot = outcome.mult >= 30;
+      audio.win(outcome.mult);
+      confetti(jackpot ? 140 : 70);
+    } else if (outcome.type === 'pair') {
+      message(`对子！返还 ${format(win)} 金币`, 'win');
+      audio.pair();
+    } else {
+      const lines = [
+        '差一点，再来一次！',
+        '本次未中奖，好运在下一把',
+        '别灰心，转盘还在等你',
+        '静待幸运降临…'
+      ];
+      message(lines[Math.floor(Math.random() * lines.length)], 'lose');
+      audio.lose();
+    }
+
+    spinning = false;
+    updateControls();
+    save();
+  }
+
+  function setBet(value) {
+    if (spinning) return;
+    bet = value;
+    updateStats();
+    updateControls();
+    save();
+  }
+
+  function renderPaytable() {
+    $('pays').innerHTML = SYMBOLS
+      .map(s => `<span class="pay"><span class="e">${s.emoji}</span>×3 <b>×${s.payout}</b></span>`)
+      .join('');
+  }
+
+  chipEls.forEach(chip => {
+    chip.addEventListener('click', () => setBet(Number(chip.dataset.bet)));
+  });
+
+  spinBtn.addEventListener('click', spin);
+
+  muteBtn.addEventListener('click', () => {
+    const muted = audio.toggle();
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-label', muted ? '开启声音' : '关闭声音');
+  });
+
+  window.addEventListener('keydown', event => {
+    if (event.code === 'Space') {
+      event.preventDefault();
+      spin();
+    } else if (/^Digit[1-4]$/.test(event.code)) {
+      const value = BETS[Number(event.code.slice(5)) - 1];
+      if (value) setBet(value);
+    }
+  });
+
+  muteBtn.textContent = audio.muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-label', audio.muted ? '开启声音' : '关闭声音');
+  renderPaytable();
+  updateStats();
+  updateControls();
+})();
+</script>
+</body>
+</html>
